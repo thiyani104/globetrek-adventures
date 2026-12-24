@@ -1,0 +1,9 @@
+RewriteEngine On
+RewriteBase /globetrek-adventures/
+
+# If the request matches an actual existing physical file or folder, load it directly
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Otherwise, route everything else cleanly straight into your application router wrapper
+RewriteRule ^(.*)$ routes.php [QSA,L]

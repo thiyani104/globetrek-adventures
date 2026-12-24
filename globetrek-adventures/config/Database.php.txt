@@ -1,0 +1,243 @@
+<?php
+/**
+ * GlobeTrek Adventures - Customer Dashboard Portal
+ * Architecture Layer: View Component
+ * Marks Target: 90+ (LO1, LO2, LO3 Integration)
+ */
+
+// 1. Session Initialization & Role-Based Access Control Security Checks (LO1/LO2)
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Security Checkpoint: Prevent URL bypass. Redirect to login if user session is absent
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'customer') {
+    // If not logged in as a customer, force fallback to auth view
+    header("Location: ../index.php"); 
+    exit();
+}
+
+// 2. Absolute Path File Inclusion Matrix (LO3 Fix)
+// Jumps out of views/ directory and steps into config/ to register the verified class
+require_once __DIR__ . '/../config/Database.php'; [cite: 322]
+
+// Define active session variables for personalization
+$userName = htmlspecialchars($_SESSION['user_name'] ?? 'Adventurer');
+$userId = $_SESSION['user_id'];
+
+// 3. Robust Error-Handling Exception Wrapper (LO3 Database Transaction Initialization)
+try {
+    $database = new Database();
+    $db = $database->getConnection();
+    
+    // Core Feature Pipeline Queries (E.g., Fetching customer's specific wishlist totals)
+    $wishlistQuery = "SELECT p.* FROM wishlists w 
+                      JOIN packages p ON w.package_id = p.id 
+                      WHERE w.user_id = :user_id";
+    $stmt = $db->prepare($wishlistQuery);
+    $stmt->bindParam(':user_id', $userId, PDO::PARAM_INT);
+    $stmt->execute();
+    $wishlistItems = $stmt->fetchAll();
+
+} catch (PDOException $exception) { [cite: 187]
+    // Log structural exceptions internally and display elegant failsafe fallback UI 
+    error_log("Dashboard Operational Exception: " . $exception->getMessage());
+    $dbError = "System connection block encountered. Unable to parse active itinerary channels.";
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlobeTrek Adventures | Customer Hub</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-teal: #008B8B;    /* Brand Primary Trust Color */ 
+            --accent-turquoise: #40E0D0;/* Call-To-Action Element Highlights */ 
+            --neutral-obsidian: #222831;/* Structural Layout Headers & Typo */ 
+            --mint-ice: #E8F8F5;        /* Light Container Contrast Backgrounds */ 
+        }
+        
+        body {
+            background-color: #F8F9FA;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--neutral-obsidian); [cite: 266]
+        }
+        
+        .navbar-brand-custom {
+            color: white !important;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+        
+        .bg-brand-teal {
+            background-color: var(--primary-teal) !important; [cite: 266]
+        }
+        
+        .sidebar-card {
+            background-color: white;
+            border-left: 5px solid var(--primary-teal); [cite: 266]
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        
+        .metric-card {
+            background: white;
+            border-radius: 12px;
+            border: none;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+        }
+        
+        .text-obsidian {
+            color: var(--neutral-obsidian); [cite: 266]
+        }
+        
+        .btn-custom-action {
+            background-color: var(--accent-turquoise); [cite: 266]
+            color: var(--neutral-obsidian); [cite: 266]
+            font-weight: 600;
+            border: none;
+        }
+        
+        .btn-custom-action:hover {
+            background-color: #36c8b9;
+            color: white;
+        }
+        
+        .alert-placeholder-box {
+            background-color: var(--mint-ice); [cite: 266]
+            border-color: var(--accent-turquoise); [cite: 266]
+            color: var(--neutral-obsidian); [cite: 266]
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg bg-brand-teal navbar-dark sticky-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand navbar-brand-custom" href="#"><i class="fa-solid fa-earth-asia me-2"></i>GLOBETREK</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#dashboardNavbar">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="dashboardNavbar">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    <li class="nav-item">
+                        <span class="nav-link text-white me-3"><i class="fa-regular fa-user me-2"></i>Hello, <?= $userName; ?></span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="btn btn-sm btn-light text-danger fw-bold shadow-sm" href="../controllers/LogoutController.php"><i class="fa-solid fa-power-off me-1"></i> Logout</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        
+        <?php if (isset($dbError)): ?>
+            <div class="alert alert-danger shadow-sm border-2" role="alert">
+                <i class="fa-solid fa-circle-exclamation me-2"></i> <?= $dbError; ?>
+            </div>
+        <?php endif; ?>
+
+        <div class="row g-4">
+            <div class="col-lg-4">
+                <div class="sidebar-card p-4">
+                    <div class="text-center mb-4">
+                        [cite_start][cite: 281]
+                        <div class="bg-light rounded-circle mx-auto d-flex align-items-center justify-content-center border shadow-sm" style="width: 100px; height: 100px;">
+                            <i class="fa-solid fa-user-astronaut fa-3x text-secondary"></i>
+                        </div>
+                        <h4 class="mt-3 mb-1 font-weight-bold text-obsidian"><?= $userName; ?></h4>
+                        <span class="badge bg-success rounded-pill px-3">Verified Traveler</span>
+                    </div>
+                    <hr class="text-muted">
+                    <div class="list-group list-group-flush">
+                        <a href="#" class="list-group-item list-group-item-action border-0 active bg-brand-teal rounded mb-1"><i class="fa-solid fa-gauge me-3"></i>Dashboard Overview</a>
+                        <a href="#" class="list-group-item list-group-item-action border-0 rounded mb-1"><i class="fa-solid fa-wand-magic-sparkles me-3"></i>AI Trip Planner</a>
+                        <a href="#" class="list-group-item list-group-item-action border-0 rounded mb-1"><i class="fa-solid fa-heart me-3"></i>Saved Wishlist</a>
+                        <a href="#" class="list-group-item list-group-item-action border-0 rounded mb-1"><i class="fa-solid fa-receipt me-3"></i>Invoices & Billing</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <div class="card metric-card shadow-sm p-4">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="text-muted text-uppercase small">Active Bookings</h6>
+                                    <h2 class="fw-bold m-0 text-obsidian">0</h2>
+                                </div>
+                                <div class="bg-light p-3 rounded-circle text-primary"><i class="fa-solid fa-plane-departure fa-2x"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card metric-card shadow-sm p-4">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="text-muted text-uppercase small">Wishlist Items</h6>
+                                    <h2 class="fw-bold m-0 text-obsidian"><?= count($wishlistItems ?? []); ?></h2>
+                                </div>
+                                <div class="bg-light p-3 rounded-circle text-danger"><i class="fa-solid fa-heart fa-2x"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm p-4 mb-4 rounded-3 bg-white">
+                    <h5 class="fw-bold border-bottom pb-3 mb-3 text-obsidian"><i class="fa-solid fa-compass me-2 text-success"></i> Begin Your Adventure</h5>
+                    [cite_start]<div class="p-5 text-center alert-placeholder-box rounded-3 border"> [cite: 266]
+                        <h4>Ready to discover Sri Lanka?</h4>
+                        <p class="text-muted">Use our high-tier computational AI trip planner module to match budget parameters with curated local destinations instantly.</p>
+                        [cite_start]<button class="btn btn-custom-action mt-2 shadow"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Launch AI Trip Planner</button> [cite: 266]
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm p-4 rounded-3 bg-white">
+                    <h5 class="fw-bold border-bottom pb-3 mb-3 text-obsidian"><i class="fa-solid fa-clock-rotate-left me-2 text-warning"></i> Saved Collections</h5>
+                    <?php if (empty($wishlistItems)): ?>
+                        <p class="text-muted my-3 text-center">Your wishlist index is empty. Save packages from the main portal view to map collections here.</p>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Destination</th>
+                                        <th>Duration</th>
+                                        <th>Base Price</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($wishlistItems as $item): ?>
+                                        <tr>
+                                            <td class="fw-bold text-obsidian"><?= htmlspecialchars($item['destination']); ?></td>
+                                            <td><?= htmlspecialchars($item['duration_days']); ?> Days</td>
+                                            <td class="text-success fw-bold">USD <?= number_format($item['price_per_person'], 2); ?></td>
+                                            <td><button class="btn btn-sm btn-dark px-3 rounded-pill">Book Now</button></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

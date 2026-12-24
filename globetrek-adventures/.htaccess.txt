@@ -1,0 +1,9 @@
+RewriteEngine On
+RewriteBase /globetrek-adventures/
+
+# If it is a real file or folder, load it directly
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+
+# Clean routing redirect to routes.php
+RewriteRule ^(.*)$ routes.php [QSA,L]
